@@ -5,13 +5,7 @@ pipeline {
     options {
         timestamps()
         skipDefaultCheckout(true)
-        buildDiscarder(logRotator(
-            numToKeepStr: '10'
-        ))
-    }
-
-    environment {
-        PYTHON_VENV = '.venv-ci'
+        buildDiscarder(logRotator(numToKeepStr: '10'))
     }
 
     stages {
@@ -19,30 +13,27 @@ pipeline {
         stage('Git Checkout') {
             steps {
                 checkout scm
-
                 echo 'Source code checkout completed.'
             }
         }
 
         stage('Environment Setup') {
             steps {
-                sh '''
-                    python3 --version
-                    python3 -m venv ${PYTHON_VENV}
-                    ${PYTHON_VENV}/bin/pip install --upgrade pip
-                    ${PYTHON_VENV}/bin/pip install -r requirements.txt
+                bat '''
+                    python --version
+                    python -m venv .venv-ci
+                    .venv-ci\\Scripts\\python.exe -m pip install --upgrade pip
+                    .venv-ci\\Scripts\\python.exe -m pip install -r requirements.txt
                 '''
             }
         }
 
         stage('Automated Testing') {
             steps {
-                sh '''
-                    mkdir -p reports
+                bat '''
+                    if not exist reports mkdir reports
 
-                    ${PYTHON_VENV}/bin/python -m pytest \
-                    -v \
-                    --junitxml=reports/pytest-results.xml
+                    .venv-ci\\Scripts\\python.exe -m pytest -v --junitxml=reports\\pytest-results.xml
                 '''
             }
 
@@ -63,7 +54,7 @@ pipeline {
         }
 
         failure {
-            echo 'CI Pipeline failed. Check the console output.'
+            echo 'CI Pipeline failed. Check console output.'
         }
 
         always {
