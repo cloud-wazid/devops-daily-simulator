@@ -1,0 +1,574 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>DevOps Daily Simulator</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <h2 class="logo">DevOps<span>Lab</span></h2>
+
+        <p class="menu-title">OPERATIONS</p>
+
+        <nav>
+            <a class="active" href="#linux">Linux Operations</a>
+            <a href="#service-management">Service Management</a>
+            <a href="#docker-management">Docker Management</a>
+            <a href="#jenkins-management">Jenkins CI/CD</a>
+            <a href="#kubernetes-management">Kubernetes</a>
+            <a href="#aws-management">AWS Cloud</a>
+            <a href="#terraform-management">Terraform</a>
+            <a href="#monitoring-management">Monitoring</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="dot"></span>
+            System Online
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOP HEADER -->
+        <header class="topbar" id="linux">
+
+            <div>
+                <h1>DevOps Daily Simulator</h1>
+                <p>Infrastructure monitoring and management dashboard</p>
+            </div>
+
+            <button class="refresh-btn" onclick="refreshDashboard()">
+                ↻ Refresh All
+            </button>
+
+        </header>
+
+
+        <!-- CONNECTION STATUS -->
+        <div class="status-bar">
+
+            <div>
+                <span class="dot"></span>
+                Infrastructure Connected
+            </div>
+
+            <span id="last-updated">Waiting for metrics...</span>
+
+        </div>
+
+
+        <!-- LINUX METRICS -->
+        <section class="cards">
+
+            <div class="card">
+
+                <div class="card-heading">
+                    <p>CPU Usage</p>
+                    <span>CPU</span>
+                </div>
+
+                <h2 id="cpu">--%</h2>
+
+                <div class="progress">
+                    <div id="cpu-bar"></div>
+                </div>
+
+                <small id="cores">Loading...</small>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-heading">
+                    <p>Memory Usage</p>
+                    <span>RAM</span>
+                </div>
+
+                <h2 id="ram">--%</h2>
+
+                <div class="progress">
+                    <div id="ram-bar"></div>
+                </div>
+
+                <small id="ram-details">Loading...</small>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-heading">
+                    <p>Disk Usage</p>
+                    <span>DISK</span>
+                </div>
+
+                <h2 id="disk">--%</h2>
+
+                <div class="progress">
+                    <div id="disk-bar"></div>
+                </div>
+
+                <small id="disk-details">Loading...</small>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-heading">
+                    <p>System Uptime</p>
+                    <span>TIME</span>
+                </div>
+
+                <h2 class="uptime-value" id="uptime">--</h2>
+
+                <small>Since last boot</small>
+
+            </div>
+
+        </section>
+
+
+        <!-- SYSTEM INFORMATION -->
+        <section class="panel">
+
+            <div class="section-header">
+                <h2>System Information</h2>
+                <span class="live-badge">LIVE</span>
+            </div>
+
+            <div class="info-grid">
+
+                <div class="info-item">
+                    <span>Hostname</span>
+                    <strong id="hostname">--</strong>
+                </div>
+
+                <div class="info-item">
+                    <span>Operating System</span>
+                    <strong id="os">--</strong>
+                </div>
+
+                <div class="info-item">
+                    <span>Platform</span>
+                    <strong id="platform">--</strong>
+                </div>
+
+                <div class="info-item">
+                    <span>CPU Cores</span>
+                    <strong id="cpu-count">--</strong>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- SERVICE MANAGEMENT -->
+        <section class="panel" id="service-management">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Service Management</h2>
+                    <p>Live Linux infrastructure service status</p>
+                </div>
+
+                <span class="live-badge">LIVE</span>
+
+            </div>
+
+            <div class="info-grid">
+
+                <div class="info-item">
+                    <span>Docker Service</span>
+                    <strong id="docker-status">Checking...</strong>
+                </div>
+
+                <div class="info-item">
+                    <span>Jenkins Service</span>
+                    <strong id="jenkins-status">Checking...</strong>
+                </div>
+
+                <div class="info-item">
+                    <span>Nginx Service</span>
+                    <strong id="nginx-status">Checking...</strong>
+                </div>
+
+            </div>
+
+            <p id="service-error"></p>
+
+        </section>
+
+
+        <!-- DOCKER MANAGEMENT -->
+        <section class="panel" id="docker-management">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Docker Management</h2>
+                    <p>Container operations and image monitoring</p>
+                </div>
+
+                <span class="live-badge">LIVE</span>
+
+            </div>
+
+
+            <!-- DOCKER SUMMARY -->
+            <section class="cards">
+
+                <div class="card">
+                    <div class="card-heading">
+                        <p>Total Containers</p>
+                        <span>ALL</span>
+                    </div>
+
+                    <h2 id="docker-total">--</h2>
+                    <small>All Docker containers</small>
+                </div>
+
+
+                <div class="card">
+                    <div class="card-heading">
+                        <p>Running Containers</p>
+                        <span>RUN</span>
+                    </div>
+
+                    <h2 id="docker-running">--</h2>
+                    <small>Currently running</small>
+                </div>
+
+
+                <div class="card">
+                    <div class="card-heading">
+                        <p>Stopped Containers</p>
+                        <span>STOP</span>
+                    </div>
+
+                    <h2 id="docker-stopped">--</h2>
+                    <small>Currently stopped</small>
+                </div>
+
+
+                <div class="card">
+                    <div class="card-heading">
+                        <p>Docker Images</p>
+                        <span>IMG</span>
+                    </div>
+
+                    <h2 id="docker-image-count">--</h2>
+                    <small>Available local images</small>
+                </div>
+
+            </section>
+
+
+            <!-- CONTAINER TABLE -->
+            <div class="section-header">
+
+                <div>
+                    <h2>Docker Containers</h2>
+                    <p>Manage running and stopped containers</p>
+                </div>
+
+                <span class="live-badge">LIVE</span>
+
+            </div>
+
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Container ID</th>
+                            <th>Name</th>
+                            <th>Image</th>
+                            <th>State</th>
+                            <th>Status</th>
+                            <th>Ports</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="docker-container-table">
+
+                        <tr>
+                            <td colspan="7">
+                                Loading Docker containers...
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <p id="docker-container-error"></p>
+
+            <p id="docker-operation-message"
+               class="operation-message"></p>
+
+
+            <!-- CONTAINER LOGS -->
+            <div class="logs-panel">
+
+                <div class="section-header">
+                    <h2>Container Logs</h2>
+                </div>
+
+                <p id="logs-title">
+                    Select Logs to view container output.
+                </p>
+
+                <pre id="container-logs" class="logs-output">No logs loaded.</pre>
+
+                <p id="logs-error" class="operation-message"></p>
+
+            </div>
+
+
+            <!-- DOCKER IMAGES -->
+            <div class="section-header">
+
+                <div>
+                    <h2>Docker Images</h2>
+                    <p>Locally available Docker images</p>
+                </div>
+
+                <span class="live-badge">LIVE</span>
+
+            </div>
+
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Repository</th>
+                            <th>Tag</th>
+                            <th>Image ID</th>
+                            <th>Size</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="docker-image-table">
+
+                        <tr>
+                            <td colspan="5">
+                                Loading Docker images...
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <p id="docker-image-error"></p>
+
+        </section>
+
+
+        <!-- RUNNING LINUX PROCESSES -->
+        <section class="panel">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Running Linux Processes</h2>
+                    <p>Top 15 processes by memory usage</p>
+                </div>
+
+                <span class="live-badge">LIVE</span>
+
+            </div>
+
+            <div class="process-summary">
+
+                Total Processes:
+                <strong id="total-processes">--</strong>
+
+            </div>
+
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>PID</th>
+                            <th>Process Name</th>
+                            <th>User</th>
+                            <th>CPU Usage</th>
+                            <th>Memory Usage</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="process-table">
+
+                        <tr>
+                            <td colspan="5">Loading processes...</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- DISK PARTITIONS -->
+        <section class="panel">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Disk Partitions</h2>
+                    <p>Mounted filesystem information</p>
+                </div>
+
+                <span class="live-badge">LIVE</span>
+
+            </div>
+
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Device</th>
+                            <th>Mount Point</th>
+                            <th>Filesystem</th>
+                            <th>Used / Total</th>
+                            <th>Usage</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="partition-table">
+
+                        <tr>
+                            <td colspan="5">Loading partitions...</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- FUTURE MODULE PLACEHOLDERS -->
+        <section class="panel" id="jenkins-management">
+
+            <div class="section-header">
+                <h2>Jenkins CI/CD</h2>
+                <span class="live-badge">PLANNED</span>
+            </div>
+
+            <p>Pipeline automation and build monitoring module.</p>
+
+        </section>
+
+
+        <section class="panel" id="kubernetes-management">
+
+            <div class="section-header">
+                <h2>Kubernetes Management</h2>
+                <span class="live-badge">PLANNED</span>
+            </div>
+
+            <p>Cluster, pod, deployment and service management module.</p>
+
+        </section>
+
+
+        <section class="panel" id="aws-management">
+
+            <div class="section-header">
+                <h2>AWS Cloud</h2>
+                <span class="live-badge">PLANNED</span>
+            </div>
+
+            <p>Cloud infrastructure monitoring and management module.</p>
+
+        </section>
+
+
+        <section class="panel" id="terraform-management">
+
+            <div class="section-header">
+                <h2>Terraform</h2>
+                <span class="live-badge">PLANNED</span>
+            </div>
+
+            <p>Infrastructure as Code automation module.</p>
+
+        </section>
+
+
+        <section class="panel" id="monitoring-management">
+
+            <div class="section-header">
+                <h2>Monitoring</h2>
+                <span class="live-badge">PLANNED</span>
+            </div>
+
+            <p>Prometheus metrics and Grafana monitoring module.</p>
+
+        </section>
+
+
+        <p id="error"></p>
+
+
+        <!-- FOOTER -->
+        <footer>
+            DevOps Daily Work Simulator | Infrastructure Operations
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- JAVASCRIPT MODULES -->
+<script src="{{ url_for('static', filename='js/docker.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+</body>
+</html>
