@@ -11,6 +11,7 @@ pipeline {
     environment {
         PYTHON_PATH = 'C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python314\\python.exe'
         VENV_PATH = '.venv-ci'
+        DOCKER_IMAGE = 'devops-daily-simulator'
     }
 
     stages {
@@ -79,18 +80,48 @@ pipeline {
                     docker --version
 
                     docker build ^
-                    -t devops-daily-simulator:%BUILD_NUMBER% ^
-                    -t devops-daily-simulator:latest .
+                    -t %DOCKER_IMAGE%:%BUILD_NUMBER% ^
+                    -t %DOCKER_IMAGE%:latest .
                 '''
 
                 echo 'Docker image build completed successfully.'
+            }
+        }
+
+        stage('Docker Hub Push') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credential-1',
+                        usernameVariable: 'DOCKERHUB_USERNAME',
+                        passwordVariable: 'DOCKERHUB_PASSWORD'
+                    )
+                ]) {
+                    bat '''
+                        @echo off
+
+                        echo %DOCKERHUB_PASSWORD% | docker login --username %DOCKERHUB_USERNAME% --password-stdin
+
+                        docker tag %DOCKER_IMAGE%:%BUILD_NUMBER% %DOCKERHUB_USERNAME%/%DOCKER_IMAGE%:%BUILD_NUMBER%
+
+                        docker tag %DOCKER_IMAGE%:latest %DOCKERHUB_USERNAME%/%DOCKER_IMAGE%:latest
+
+                        docker push %DOCKERHUB_USERNAME%/%DOCKER_IMAGE%:%BUILD_NUMBER%
+
+                        docker push %DOCKERHUB_USERNAME%/%DOCKER_IMAGE%:latest
+
+                        docker logout
+                    '''
+                }
+
+                echo 'Docker images pushed successfully to Docker Hub.'
             }
         }
     }
 
     post {
         success {
-            echo 'SUCCESS: CI Pipeline, Quality Gate and Docker Build passed!'
+            echo 'SUCCESS: CI, Testing, SonarQube Quality Gate, Docker Build and Docker Hub Push completed!'
         }
 
         failure {
