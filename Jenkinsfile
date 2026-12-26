@@ -37,7 +37,6 @@ pipeline {
             steps {
                 bat '''
                     if not exist reports mkdir reports
-
                     "%VENV_PATH%\\Scripts\\python.exe" -m pytest -v --junitxml=reports\\pytest-results.xml
                 '''
             }
@@ -73,11 +72,25 @@ pipeline {
                 }
             }
         }
+
+        stage('Docker Image Build') {
+            steps {
+                bat '''
+                    docker --version
+
+                    docker build ^
+                    -t devops-daily-simulator:%BUILD_NUMBER% ^
+                    -t devops-daily-simulator:latest .
+                '''
+
+                echo 'Docker image build completed successfully.'
+            }
+        }
     }
 
     post {
         success {
-            echo 'SUCCESS: CI Pipeline and SonarQube Quality Gate passed!'
+            echo 'SUCCESS: CI Pipeline, Quality Gate and Docker Build passed!'
         }
 
         failure {
