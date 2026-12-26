@@ -18,7 +18,6 @@ pipeline {
         stage('Git Checkout') {
             steps {
                 checkout scm
-
                 echo 'Source code checkout completed.'
             }
         }
@@ -34,11 +33,9 @@ pipeline {
 
                     "%PYTHON_PATH%" -m venv "%VENV_PATH%"
 
-                    echo Upgrading pip...
+                    echo Installing dependencies...
 
                     "%VENV_PATH%\\Scripts\\python.exe" -m pip install --upgrade pip
-
-                    echo Installing project dependencies...
 
                     "%VENV_PATH%\\Scripts\\python.exe" -m pip install -r requirements.txt
                 '''
@@ -48,8 +45,6 @@ pipeline {
         stage('Automated Testing') {
             steps {
                 bat '''
-                    echo Running Pytest...
-
                     if not exist reports mkdir reports
 
                     "%VENV_PATH%\\Scripts\\python.exe" -m pytest -v --junitxml=reports\\pytest-results.xml
@@ -65,17 +60,30 @@ pipeline {
                 }
             }
         }
+
+        stage('SonarQube Code Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner'
+
+                    withSonarQubeEnv('SonarQube-Server') {
+                        bat """
+                            "${scannerHome}\\bin\\sonar-scanner.bat"
+                        """
+                    }
+                }
+            }
+        }
     }
 
     post {
         success {
             echo 'SUCCESS: CI Pipeline completed successfully!'
-            echo 'All automated tests passed.'
+            echo 'Automated tests and SonarQube analysis completed.'
         }
 
         failure {
-            echo 'FAILURE: CI Pipeline execution failed.'
-            echo 'Please check the Jenkins Console Output.'
+            echo 'FAILURE: CI Pipeline failed. Check Console Output.'
         }
 
         always {
