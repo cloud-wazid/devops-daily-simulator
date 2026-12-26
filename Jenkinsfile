@@ -112,7 +112,7 @@ pipeline {
                     }
 
                     Start-Sleep -Seconds 8
-                    docker exec "sim-$new" python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:$($env:APP_PORT)/health')"; Check
+                    docker exec "sim-$new" python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:$($env:APP_PORT)/')"; Check
 
                     "server { listen 80; location / { proxy_pass http://sim-${new}:$($env:APP_PORT); } }" | Set-Content -Encoding ascii bg.conf
                     docker cp bg.conf sim-proxy:/etc/nginx/conf.d/default.conf; Check
