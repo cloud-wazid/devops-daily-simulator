@@ -78,12 +78,10 @@ pipeline {
             steps {
                 bat '''
                     docker --version
-
                     docker build ^
                     -t %DOCKER_IMAGE%:%BUILD_NUMBER% ^
                     -t %DOCKER_IMAGE%:latest .
                 '''
-
                 echo 'Docker image build completed successfully.'
             }
         }
@@ -99,29 +97,45 @@ pipeline {
                 ]) {
                     bat '''
                         @echo off
+                        setlocal
 
-                        echo %DOCKERHUB_PASSWORD% | docker login --username %DOCKERHUB_USERNAME% --password-stdin
+                        echo Logging in to Docker Hub...
+
+                        echo %DOCKERHUB_PASSWORD% | docker login --username "%DOCKERHUB_USERNAME%" --password-stdin
+                        if errorlevel 1 exit /b 1
+
+                        echo Tagging Docker images...
 
                         docker tag %DOCKER_IMAGE%:%BUILD_NUMBER% %DOCKERHUB_USERNAME%/%DOCKER_IMAGE%:%BUILD_NUMBER%
+                        if errorlevel 1 exit /b 1
 
                         docker tag %DOCKER_IMAGE%:latest %DOCKERHUB_USERNAME%/%DOCKER_IMAGE%:latest
+                        if errorlevel 1 exit /b 1
+
+                        echo Pushing build-number image...
 
                         docker push %DOCKERHUB_USERNAME%/%DOCKER_IMAGE%:%BUILD_NUMBER%
+                        if errorlevel 1 exit /b 1
+
+                        echo Pushing latest image...
 
                         docker push %DOCKERHUB_USERNAME%/%DOCKER_IMAGE%:latest
+                        if errorlevel 1 exit /b 1
+
+                        echo Docker Hub push completed successfully.
 
                         docker logout
+
+                        exit /b 0
                     '''
                 }
-
-                echo 'Docker images pushed successfully to Docker Hub.'
             }
         }
     }
 
     post {
         success {
-            echo 'SUCCESS: CI, Testing, SonarQube Quality Gate, Docker Build and Docker Hub Push completed!'
+            echo 'SUCCESS: CI, Testing, SonarQube, Docker Build and Docker Hub Push completed!'
         }
 
         failure {
