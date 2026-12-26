@@ -25,18 +25,9 @@ pipeline {
         stage('Environment Setup') {
             steps {
                 bat '''
-                    echo Checking Python installation...
-
                     "%PYTHON_PATH%" --version
-
-                    echo Creating virtual environment...
-
                     "%PYTHON_PATH%" -m venv "%VENV_PATH%"
-
-                    echo Installing dependencies...
-
                     "%VENV_PATH%\\Scripts\\python.exe" -m pip install --upgrade pip
-
                     "%VENV_PATH%\\Scripts\\python.exe" -m pip install -r requirements.txt
                 '''
             }
@@ -74,16 +65,23 @@ pipeline {
                 }
             }
         }
+
+        stage('SonarQube Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'SUCCESS: CI Pipeline completed successfully!'
-            echo 'Automated tests and SonarQube analysis completed.'
+            echo 'SUCCESS: CI Pipeline and SonarQube Quality Gate passed!'
         }
 
         failure {
-            echo 'FAILURE: CI Pipeline failed. Check Console Output.'
+            echo 'FAILURE: Pipeline failed. Check Console Output.'
         }
 
         always {
