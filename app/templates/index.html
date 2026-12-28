@@ -1,25 +1,404 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>DevOps Daily Simulator</title>
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5f9;
+            color: #1e293b;
+        }
+
+        .dashboard {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 245px;
+            background: #111827;
+            color: white;
+            padding: 25px 18px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .logo {
+            font-size: 25px;
+            margin-bottom: 35px;
+        }
+
+        .logo span {
+            color: #38bdf8;
+        }
+
+        .menu-title {
+            color: #94a3b8;
+            font-size: 11px;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+
+        nav a {
+            display: block;
+            color: #cbd5e1;
+            text-decoration: none;
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        nav a:hover,
+        nav a.active {
+            background: #263449;
+            color: #38bdf8;
+        }
+
+        .sidebar-footer {
+            margin-top: 35px;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            background: #22c55e;
+            border-radius: 50%;
+            margin-right: 7px;
+        }
+
+        .main-content {
+            margin-left: 245px;
+            padding: 30px;
+            width: calc(100% - 245px);
+        }
+
+        .topbar,
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .topbar {
+            margin-bottom: 22px;
+        }
+
+        h1 {
+            font-size: 27px;
+        }
+
+        h2 {
+            font-size: 19px;
+        }
+
+        p {
+            color: #64748b;
+            margin-top: 7px;
+            font-size: 14px;
+        }
+
+        .refresh-btn,
+        .action-btn {
+            border: none;
+            border-radius: 6px;
+            padding: 10px 15px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        button:hover {
+            opacity: .88;
+        }
+
+        .status-bar,
+        .panel {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 22px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.04);
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 17px;
+            margin-bottom: 22px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.04);
+        }
+
+        .card-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-heading p {
+            margin: 0;
+            color: #64748b;
+        }
+
+        .card-heading span {
+            color: #2563eb;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .card h2 {
+            font-size: 28px;
+            margin: 17px 0;
+        }
+
+        .card small,
+        .info-item span {
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .progress {
+            height: 7px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress div {
+            height: 100%;
+            width: 0;
+            background: #2563eb;
+        }
+
+        .section-header {
+            margin-bottom: 20px;
+        }
+
+        .live-badge {
+            background: #dcfce7;
+            color: #15803d;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .planned-badge {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 16px;
+        }
+
+        .info-item {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 7px;
+        }
+
+        .info-item span {
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .info-item strong {
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+        }
+
+        td {
+            color: #334155;
+        }
+
+        .logs-panel {
+            margin: 25px 0;
+        }
+
+        .logs-output {
+            background: #111827;
+            color: #86efac;
+            padding: 15px;
+            border-radius: 7px;
+            overflow-x: auto;
+            min-height: 100px;
+            white-space: pre-wrap;
+        }
+
+        .operation-message {
+            margin-top: 12px;
+            font-size: 13px;
+        }
+
+        .success-text {
+            color: #15803d;
+        }
+
+        .error-text {
+            color: #dc2626;
+        }
+
+        .status-success {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .status-failed {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        .status-running {
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        .status-unstable {
+            color: #d97706;
+            font-weight: bold;
+        }
+
+        .status-neutral {
+            color: #64748b;
+            font-weight: bold;
+        }
+
+        .job-link {
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .job-link:hover {
+            text-decoration: underline;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        @media(max-width: 850px) {
+            .sidebar {
+                width: 190px;
+            }
+
+            .main-content {
+                margin-left: 190px;
+                width: calc(100% - 190px);
+                padding: 18px;
+            }
+        }
+
+        @media(max-width: 600px) {
+            .dashboard {
+                display: block;
+            }
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+                padding: 15px;
+            }
+        }
+
+        /* Kubernetes tables */
+        #kubernetes-management .panel {
+            overflow-x: auto;
+        }
+
+        #kubernetes-management table {
+            min-width: 650px;
+        }
+
+        #kubernetes-management .message {
+            color: #64748b;
+            font-size: 13px;
+            padding: 10px 0;
+        }
+
+        #kubernetes-management .message.error {
+            color: #dc2626;
+        }
+
+        #kubernetes-management .message.success {
+            color: #15803d;
+        }
+    </style>
 </head>
 
 <body>
-
 <div class="dashboard">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
-
         <h2 class="logo">DevOps<span>Lab</span></h2>
 
         <p class="menu-title">OPERATIONS</p>
@@ -36,19 +415,13 @@
         </nav>
 
         <div class="sidebar-footer">
-            <span class="dot"></span>
-            System Online
+            <span class="dot"></span> System Online
         </div>
-
     </aside>
 
-
-    <!-- MAIN CONTENT -->
     <main class="main-content">
 
-        <!-- TOP HEADER -->
         <header class="topbar" id="linux">
-
             <div>
                 <h1>DevOps Daily Simulator</h1>
                 <p>Infrastructure monitoring and management dashboard</p>
@@ -57,250 +430,150 @@
             <button class="refresh-btn" onclick="refreshDashboard()">
                 ↻ Refresh All
             </button>
-
         </header>
 
-
-        <!-- CONNECTION STATUS -->
         <div class="status-bar">
-
-            <div>
-                <span class="dot"></span>
-                Infrastructure Connected
-            </div>
-
+            <div><span class="dot"></span> Infrastructure Connected</div>
             <span id="last-updated">Waiting for metrics...</span>
-
         </div>
-
 
         <!-- LINUX METRICS -->
         <section class="cards">
-
             <div class="card">
-
                 <div class="card-heading">
-                    <p>CPU Usage</p>
-                    <span>CPU</span>
+                    <p>CPU Usage</p><span>CPU</span>
                 </div>
-
                 <h2 id="cpu">--%</h2>
-
-                <div class="progress">
-                    <div id="cpu-bar"></div>
-                </div>
-
+                <div class="progress"><div id="cpu-bar"></div></div>
                 <small id="cores">Loading...</small>
-
             </div>
 
-
             <div class="card">
-
                 <div class="card-heading">
-                    <p>Memory Usage</p>
-                    <span>RAM</span>
+                    <p>Memory Usage</p><span>RAM</span>
                 </div>
-
                 <h2 id="ram">--%</h2>
-
-                <div class="progress">
-                    <div id="ram-bar"></div>
-                </div>
-
+                <div class="progress"><div id="ram-bar"></div></div>
                 <small id="ram-details">Loading...</small>
-
             </div>
 
-
             <div class="card">
-
                 <div class="card-heading">
-                    <p>Disk Usage</p>
-                    <span>DISK</span>
+                    <p>Disk Usage</p><span>DISK</span>
                 </div>
-
                 <h2 id="disk">--%</h2>
-
-                <div class="progress">
-                    <div id="disk-bar"></div>
-                </div>
-
+                <div class="progress"><div id="disk-bar"></div></div>
                 <small id="disk-details">Loading...</small>
-
             </div>
-
 
             <div class="card">
-
                 <div class="card-heading">
-                    <p>System Uptime</p>
-                    <span>TIME</span>
+                    <p>System Uptime</p><span>TIME</span>
                 </div>
-
-                <h2 class="uptime-value" id="uptime">--</h2>
-
+                <h2 id="uptime">--</h2>
                 <small>Since last boot</small>
-
             </div>
-
         </section>
-
 
         <!-- SYSTEM INFORMATION -->
         <section class="panel">
-
             <div class="section-header">
                 <h2>System Information</h2>
                 <span class="live-badge">LIVE</span>
             </div>
 
             <div class="info-grid">
-
                 <div class="info-item">
                     <span>Hostname</span>
                     <strong id="hostname">--</strong>
                 </div>
-
                 <div class="info-item">
                     <span>Operating System</span>
                     <strong id="os">--</strong>
                 </div>
-
                 <div class="info-item">
                     <span>Platform</span>
                     <strong id="platform">--</strong>
                 </div>
-
                 <div class="info-item">
                     <span>CPU Cores</span>
                     <strong id="cpu-count">--</strong>
                 </div>
-
             </div>
-
         </section>
 
 
-        <!-- SERVICE MANAGEMENT -->
+        <!-- SERVICES -->
         <section class="panel" id="service-management">
-
             <div class="section-header">
-
                 <div>
                     <h2>Service Management</h2>
                     <p>Live Linux infrastructure service status</p>
                 </div>
-
                 <span class="live-badge">LIVE</span>
-
             </div>
 
             <div class="info-grid">
-
                 <div class="info-item">
                     <span>Docker Service</span>
                     <strong id="docker-status">Checking...</strong>
                 </div>
-
                 <div class="info-item">
                     <span>Jenkins Service</span>
                     <strong id="jenkins-status">Checking...</strong>
                 </div>
-
                 <div class="info-item">
                     <span>Nginx Service</span>
                     <strong id="nginx-status">Checking...</strong>
                 </div>
-
             </div>
 
             <p id="service-error"></p>
-
         </section>
 
-
-        <!-- DOCKER MANAGEMENT -->
+        <!-- DOCKER -->
         <section class="panel" id="docker-management">
-
             <div class="section-header">
-
                 <div>
                     <h2>Docker Management</h2>
                     <p>Container operations and image monitoring</p>
                 </div>
-
                 <span class="live-badge">LIVE</span>
-
             </div>
 
-
-            <!-- DOCKER SUMMARY -->
             <section class="cards">
-
                 <div class="card">
-                    <div class="card-heading">
-                        <p>Total Containers</p>
-                        <span>ALL</span>
-                    </div>
-
+                    <p>Total Containers</p>
                     <h2 id="docker-total">--</h2>
                     <small>All Docker containers</small>
                 </div>
-
-
                 <div class="card">
-                    <div class="card-heading">
-                        <p>Running Containers</p>
-                        <span>RUN</span>
-                    </div>
-
+                    <p>Running Containers</p>
                     <h2 id="docker-running">--</h2>
                     <small>Currently running</small>
                 </div>
-
-
                 <div class="card">
-                    <div class="card-heading">
-                        <p>Stopped Containers</p>
-                        <span>STOP</span>
-                    </div>
-
+                    <p>Stopped Containers</p>
                     <h2 id="docker-stopped">--</h2>
                     <small>Currently stopped</small>
                 </div>
-
-
                 <div class="card">
-                    <div class="card-heading">
-                        <p>Docker Images</p>
-                        <span>IMG</span>
-                    </div>
-
+                    <p>Docker Images</p>
                     <h2 id="docker-image-count">--</h2>
                     <small>Available local images</small>
                 </div>
-
             </section>
 
-
-            <!-- CONTAINER TABLE -->
             <div class="section-header">
-
                 <div>
                     <h2>Docker Containers</h2>
                     <p>Manage running and stopped containers</p>
                 </div>
-
                 <span class="live-badge">LIVE</span>
-
             </div>
 
-
             <div class="table-container">
-
                 <table>
-
                     <thead>
                         <tr>
                             <th>Container ID</th>
@@ -312,62 +585,32 @@
                             <th>Actions</th>
                         </tr>
                     </thead>
-
                     <tbody id="docker-container-table">
-
-                        <tr>
-                            <td colspan="7">
-                                Loading Docker containers...
-                            </td>
-                        </tr>
-
+                        <tr><td colspan="7">Loading Docker containers...</td></tr>
                     </tbody>
-
                 </table>
-
             </div>
 
             <p id="docker-container-error"></p>
+            <p id="docker-operation-message" class="operation-message"></p>
 
-            <p id="docker-operation-message"
-               class="operation-message"></p>
-
-
-            <!-- CONTAINER LOGS -->
             <div class="logs-panel">
-
-                <div class="section-header">
-                    <h2>Container Logs</h2>
-                </div>
-
-                <p id="logs-title">
-                    Select Logs to view container output.
-                </p>
-
+                <div class="section-header"><h2>Container Logs</h2></div>
+                <p id="logs-title">Select Logs to view container output.</p>
                 <pre id="container-logs" class="logs-output">No logs loaded.</pre>
-
                 <p id="logs-error" class="operation-message"></p>
-
             </div>
 
-
-            <!-- DOCKER IMAGES -->
             <div class="section-header">
-
                 <div>
                     <h2>Docker Images</h2>
                     <p>Locally available Docker images</p>
                 </div>
-
                 <span class="live-badge">LIVE</span>
-
             </div>
 
-
             <div class="table-container">
-
                 <table>
-
                     <thead>
                         <tr>
                             <th>Repository</th>
@@ -377,52 +620,28 @@
                             <th>Created</th>
                         </tr>
                     </thead>
-
                     <tbody id="docker-image-table">
-
-                        <tr>
-                            <td colspan="5">
-                                Loading Docker images...
-                            </td>
-                        </tr>
-
+                        <tr><td colspan="5">Loading Docker images...</td></tr>
                     </tbody>
-
                 </table>
-
             </div>
-
             <p id="docker-image-error"></p>
-
         </section>
 
-
-        <!-- RUNNING LINUX PROCESSES -->
+        <!-- LINUX PROCESSES -->
         <section class="panel">
-
             <div class="section-header">
-
                 <div>
                     <h2>Running Linux Processes</h2>
                     <p>Top 15 processes by memory usage</p>
                 </div>
-
                 <span class="live-badge">LIVE</span>
-
             </div>
 
-            <div class="process-summary">
-
-                Total Processes:
-                <strong id="total-processes">--</strong>
-
-            </div>
-
+            <p>Total Processes: <strong id="total-processes">--</strong></p>
 
             <div class="table-container">
-
                 <table>
-
                     <thead>
                         <tr>
                             <th>PID</th>
@@ -432,41 +651,25 @@
                             <th>Memory Usage</th>
                         </tr>
                     </thead>
-
                     <tbody id="process-table">
-
-                        <tr>
-                            <td colspan="5">Loading processes...</td>
-                        </tr>
-
+                        <tr><td colspan="5">Loading processes...</td></tr>
                     </tbody>
-
                 </table>
-
             </div>
-
         </section>
-
 
         <!-- DISK PARTITIONS -->
         <section class="panel">
-
             <div class="section-header">
-
                 <div>
                     <h2>Disk Partitions</h2>
                     <p>Mounted filesystem information</p>
                 </div>
-
                 <span class="live-badge">LIVE</span>
-
             </div>
 
-
             <div class="table-container">
-
                 <table>
-
                     <thead>
                         <tr>
                             <th>Device</th>
@@ -476,99 +679,831 @@
                             <th>Usage</th>
                         </tr>
                     </thead>
-
                     <tbody id="partition-table">
-
-                        <tr>
-                            <td colspan="5">Loading partitions...</td>
-                        </tr>
-
+                        <tr><td colspan="5">Loading partitions...</td></tr>
                     </tbody>
-
                 </table>
-
             </div>
-
         </section>
 
-
-        <!-- FUTURE MODULE PLACEHOLDERS -->
+        <!-- JENKINS -->
         <section class="panel" id="jenkins-management">
-
             <div class="section-header">
-                <h2>Jenkins CI/CD</h2>
-                <span class="live-badge">PLANNED</span>
+                <div>
+                    <h2>Jenkins CI/CD Dashboard</h2>
+                    <p>Pipeline automation and build monitoring</p>
+                </div>
+                <button class="refresh-btn" onclick="refreshJenkins()">
+                    ↻ Refresh Jenkins
+                </button>
             </div>
 
-            <p>Pipeline automation and build monitoring module.</p>
-
-        </section>
-
-
-        <section class="panel" id="kubernetes-management">
-
-            <div class="section-header">
-                <h2>Kubernetes Management</h2>
-                <span class="live-badge">PLANNED</span>
+            <div class="status-bar">
+                <div>
+                    <span class="dot" id="jenkins-connection-dot"></span>
+                    <strong id="jenkins-connection-status">Checking Jenkins...</strong>
+                </div>
+                <span id="jenkins-username">User: --</span>
             </div>
 
-            <p>Cluster, pod, deployment and service management module.</p>
+            <section class="cards">
+                <div class="card">
+                    <p>Total Jobs</p>
+                    <h2 id="jenkins-total-jobs">--</h2>
+                </div>
+                <div class="card">
+                    <p>Successful Jobs</p>
+                    <h2 id="jenkins-success-jobs">--</h2>
+                </div>
+                <div class="card">
+                    <p>Failed Jobs</p>
+                    <h2 id="jenkins-failed-jobs">--</h2>
+                </div>
+                <div class="card">
+                    <p>Running Jobs</p>
+                    <h2 id="jenkins-running-jobs">--</h2>
+                </div>
+            </section>
 
+            <div class="section-header">
+                <h2>Latest Build Information</h2>
+                <span class="live-badge">LIVE</span>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-item">
+                    <span>Job Name</span>
+                    <strong id="jenkins-latest-job">--</strong>
+                </div>
+                <div class="info-item">
+                    <span>Build Number</span>
+                    <strong id="jenkins-latest-number">--</strong>
+                </div>
+                <div class="info-item">
+                    <span>Build Result</span>
+                    <strong id="jenkins-latest-result">--</strong>
+                </div>
+                <div class="info-item">
+                    <span>Build Duration</span>
+                    <strong id="jenkins-latest-duration">--</strong>
+                </div>
+                <div class="info-item">
+                    <span>Build Time</span>
+                    <strong id="jenkins-latest-time">--</strong>
+                </div>
+            </div>
+
+            <p id="jenkins-error" class="operation-message"></p>
+
+            <div class="section-header" style="margin-top:25px">
+                <div>
+                    <h2>Jenkins Jobs</h2>
+                    <p>All configured Jenkins jobs and their latest status</p>
+                </div>
+                <span class="live-badge">LIVE</span>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Job Name</th>
+                            <th>Status</th>
+                            <th>Jenkins</th>
+                            <th>Build History</th>
+                        </tr>
+                    </thead>
+                    <tbody id="jenkins-jobs-table">
+                        <tr><td colspan="4">Loading Jenkins jobs...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section-header" style="margin-top:25px">
+                <h2 id="jenkins-history-title">Build History</h2>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Build Number</th>
+                            <th>Result</th>
+                            <th>Duration</th>
+                            <th>Build Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="jenkins-build-history">
+                        <tr><td colspan="4">Select a job to view build history.</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
 
+        <!-- KUBERNETES -->
+        <section class="section" id="kubernetes-management">
+            <h2>Kubernetes Cluster Monitoring</h2>
 
+            <div class="cards">
+                <div class="card">
+                    <p>Cluster Status</p>
+                    <h3 id="k8s-status">--</h3>
+                </div>
+
+                <div class="card">
+                    <p>Kubernetes Version</p>
+                    <h3 id="k8s-version">--</h3>
+                </div>
+
+                <div class="card">
+                    <p>Total Nodes</p>
+                    <h3 id="k8s-total-nodes">--</h3>
+                </div>
+
+                <div class="card">
+                    <p>Total Pods</p>
+                    <h3 id="k8s-total-pods">--</h3>
+                </div>
+
+                <div class="card">
+                    <p>Deployments</p>
+                    <h3 id="k8s-total-deployments">--</h3>
+                </div>
+
+                <div class="card">
+                    <p>Services</p>
+                    <h3 id="k8s-total-services">--</h3>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Cluster Connection</h3>
+                <div id="k8s-connection" class="message">
+                    Checking Kubernetes connection...
+                </div>
+                <button onclick="refreshKubernetes()">Refresh Kubernetes</button>
+            </div>
+
+            <div class="panel">
+                <h3>Nodes</h3>
+                <div id="k8s-node-table" class="message">Loading nodes...</div>
+            </div>
+
+            <div class="panel">
+                <h3>Namespaces</h3>
+                <div id="k8s-namespace-table" class="message">Loading namespaces...</div>
+            </div>
+
+            <div class="panel">
+                <h3>Pods</h3>
+                <div id="k8s-pod-table" class="message">Loading pods...</div>
+            </div>
+
+            <div class="panel">
+                <h3>Deployments</h3>
+                <div id="k8s-deployment-table" class="message">Loading deployments...</div>
+            </div>
+
+            <div class="panel">
+                <h3>Services</h3>
+                <div id="k8s-service-table" class="message">Loading services...</div>
+            </div>
+        </section>
+
+        <!-- AWS -->
         <section class="panel" id="aws-management">
-
             <div class="section-header">
-                <h2>AWS Cloud</h2>
-                <span class="live-badge">PLANNED</span>
+                <div>
+                    <h2>AWS Cloud Monitoring</h2>
+                    <p>EC2 infrastructure and CloudWatch metrics</p>
+                </div>
+                <button class="refresh-btn" onclick="refreshAwsDashboard()">
+                    ↻ Refresh AWS
+                </button>
             </div>
 
-            <p>Cloud infrastructure monitoring and management module.</p>
+            <div class="status-bar">
+                <div>
+                    <span class="dot" id="aws-connection-dot"></span>
+                    <strong id="aws-connection-status">Checking AWS...</strong>
+                </div>
+                <span id="aws-account">Account: --</span>
+            </div>
 
+            <div class="info-grid">
+                <div class="info-item">
+                    <span>Instance Name</span>
+                    <strong id="aws-instance-name">--</strong>
+                </div>
+                <div class="info-item">
+                    <span>Instance ID</span>
+                    <strong id="aws-instance-id">--</strong>
+                </div>
+                <div class="info-item">
+                    <span>Instance Type</span>
+                    <strong id="aws-instance-type">--</strong>
+                </div>
+                <div class="info-item">
+                    <span>Instance State</span>
+                    <strong id="aws-instance-state">--</strong>
+                </div>
+                <div class="info-item">
+                    <span>Public IP</span>
+                    <strong id="aws-public-ip">--</strong>
+                </div>
+                <div class="info-item">
+                    <span>Private IP</span>
+                    <strong id="aws-private-ip">--</strong>
+                </div>
+                <div class="info-item">
+                    <span>Availability Zone</span>
+                    <strong id="aws-availability-zone">--</strong>
+                </div>
+                <div class="info-item">
+                    <span>Latest CPU Utilization</span>
+                    <strong id="aws-latest-cpu">--</strong>
+                </div>
+            </div>
+
+            <p id="aws-error" class="operation-message"></p>
+
+            <div class="section-header" style="margin-top:25px">
+                <h2>CloudWatch CPU History</h2>
+                <span class="live-badge">LIVE</span>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Average CPU</th>
+                            <th>Unit</th>
+                        </tr>
+                    </thead>
+                    <tbody id="aws-metrics-table">
+                        <tr><td colspan="3">Loading CloudWatch metrics...</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
 
-
+        <!-- TERRAFORM -->
         <section class="panel" id="terraform-management">
-
             <div class="section-header">
                 <h2>Terraform</h2>
-                <span class="live-badge">PLANNED</span>
+                <span class="planned-badge">PLANNED</span>
             </div>
-
             <p>Infrastructure as Code automation module.</p>
-
         </section>
 
-
+        <!-- MONITORING -->
         <section class="panel" id="monitoring-management">
-
             <div class="section-header">
                 <h2>Monitoring</h2>
-                <span class="live-badge">PLANNED</span>
+                <span class="planned-badge">PLANNED</span>
             </div>
-
             <p>Prometheus metrics and Grafana monitoring module.</p>
-
         </section>
 
+        <p id="error" class="operation-message"></p>
 
-        <p id="error"></p>
-
-
-        <!-- FOOTER -->
-        <footer>
+        <footer class="footer">
             DevOps Daily Work Simulator | Infrastructure Operations
         </footer>
 
     </main>
-
 </div>
 
 
-<!-- JAVASCRIPT MODULES -->
 <script src="{{ url_for('static', filename='js/docker.js') }}"></script>
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+<script>
+    // JENKINS DASHBOARD
+
+    function formatDuration(milliseconds) {
+        if (milliseconds === null || milliseconds === undefined) return "--";
+
+        const seconds = Math.floor(milliseconds / 1000);
+        const minutes = Math.floor(seconds / 60);
+        const remainingSeconds = seconds % 60;
+
+        return minutes > 0
+            ? `${minutes}m ${remainingSeconds}s`
+            : `${remainingSeconds}s`;
+    }
+
+    function formatTimestamp(timestamp) {
+        if (!timestamp) return "--";
+
+        return new Date(timestamp).toLocaleString();
+    }
+
+    function statusClass(status) {
+        const value = (status || "").toUpperCase();
+
+        if (value === "SUCCESS" || value === "BLUE") return "status-success";
+        if (value === "FAILURE" || value === "FAILED" || value === "RED") return "status-failed";
+        if (value === "RUNNING" || value === "IN_PROGRESS") return "status-running";
+        if (value === "UNSTABLE" || value === "YELLOW") return "status-unstable";
+
+        return "status-neutral";
+    }
+
+    async function refreshJenkins() {
+        const errorBox = document.getElementById("jenkins-error");
+        errorBox.textContent = "";
+
+        try {
+            const [connectionResponse, statsResponse, jobsResponse] =
+                await Promise.all([
+                    fetch("/api/jenkins/connection"),
+                    fetch("/api/jenkins/stats"),
+                    fetch("/api/jenkins/jobs")
+                ]);
+
+            const connection = await connectionResponse.json();
+            const statsData = await statsResponse.json();
+            const jobsData = await jobsResponse.json();
+
+            if (!connectionResponse.ok || !connection.success) {
+                throw new Error(connection.message || "Jenkins connection failed");
+            }
+
+            if (!statsResponse.ok || !statsData.success) {
+                throw new Error(statsData.message || "Could not load Jenkins statistics");
+            }
+
+            if (!jobsResponse.ok || !jobsData.success) {
+                throw new Error(jobsData.message || "Could not load Jenkins jobs");
+            }
+
+            document.getElementById("jenkins-connection-status").textContent =
+                "Jenkins Connected";
+
+            document.getElementById("jenkins-username").textContent =
+                "User: " + (connection.username || "--");
+
+            document.getElementById("jenkins-connection-dot").style.background =
+                "#22c55e";
+
+            const stats = statsData.stats || {};
+
+            document.getElementById("jenkins-total-jobs").textContent =
+                stats.total_jobs ?? 0;
+
+            document.getElementById("jenkins-success-jobs").textContent =
+                stats.successful_jobs ?? 0;
+
+            document.getElementById("jenkins-failed-jobs").textContent =
+                stats.failed_jobs ?? 0;
+
+            document.getElementById("jenkins-running-jobs").textContent =
+                stats.running_jobs ?? 0;
+
+            const latest = statsData.latest_build;
+
+            document.getElementById("jenkins-latest-job").textContent =
+                latest?.job_name || "No builds";
+
+            document.getElementById("jenkins-latest-number").textContent =
+                latest?.number ? "#" + latest.number : "--";
+
+            const latestResult = document.getElementById("jenkins-latest-result");
+            latestResult.textContent = latest?.result || "--";
+            latestResult.className = statusClass(latest?.result);
+
+            document.getElementById("jenkins-latest-duration").textContent =
+                latest ? formatDuration(latest.duration) : "--";
+
+            document.getElementById("jenkins-latest-time").textContent =
+                latest ? formatTimestamp(latest.timestamp) : "--";
+
+            const jobsTable = document.getElementById("jenkins-jobs-table");
+            jobsTable.innerHTML = "";
+
+            jobsData.jobs.forEach(job => {
+                const row = document.createElement("tr");
+
+                const nameCell = document.createElement("td");
+                nameCell.textContent = job.name || "--";
+
+                const statusCell = document.createElement("td");
+                statusCell.textContent = job.status || "Unknown";
+                statusCell.className = statusClass(job.status);
+
+                const linkCell = document.createElement("td");
+                const link = document.createElement("a");
+                link.href = job.url;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.className = "job-link";
+                link.textContent = "Open Jenkins";
+                linkCell.appendChild(link);
+
+                const historyCell = document.createElement("td");
+                const historyButton = document.createElement("button");
+                historyButton.className = "action-btn";
+                historyButton.textContent = "View Builds";
+                historyButton.addEventListener("click", () => {
+                    loadJenkinsHistory(job.name);
+                });
+                historyCell.appendChild(historyButton);
+
+                row.append(nameCell, statusCell, linkCell, historyCell);
+                jobsTable.appendChild(row);
+            });
+
+        } catch (error) {
+            document.getElementById("jenkins-connection-status").textContent =
+                "Jenkins Connection Error";
+
+            document.getElementById("jenkins-connection-dot").style.background =
+                "#dc2626";
+
+            errorBox.textContent = error.message;
+            errorBox.className = "operation-message error-text";
+        }
+    }
+
+    async function loadJenkinsHistory(jobName) {
+        const table = document.getElementById("jenkins-build-history");
+        const title = document.getElementById("jenkins-history-title");
+
+        title.textContent = "Build History: " + jobName;
+        table.innerHTML = "<tr><td colspan='4'>Loading build history...</td></tr>";
+
+        try {
+            const response = await fetch(
+                "/api/jenkins/build-history/" + encodeURIComponent(jobName)
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || "Could not load build history");
+            }
+
+            table.innerHTML = "";
+
+            if (!data.builds || data.builds.length === 0) {
+                table.innerHTML =
+                    "<tr><td colspan='4'>No build history available.</td></tr>";
+                return;
+            }
+
+            data.builds.forEach(build => {
+                const row = document.createElement("tr");
+
+                const number = document.createElement("td");
+                number.textContent = "#" + build.number;
+
+                const result = document.createElement("td");
+                result.textContent = build.result || "RUNNING";
+                result.className = statusClass(build.result);
+
+                const duration = document.createElement("td");
+                duration.textContent = formatDuration(build.duration);
+
+                const time = document.createElement("td");
+                time.textContent = formatTimestamp(build.timestamp);
+
+                row.append(number, result, duration, time);
+                table.appendChild(row);
+            });
+
+        } catch (error) {
+            table.innerHTML = "";
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 4;
+            cell.textContent = error.message;
+            cell.className = "error-text";
+            row.appendChild(cell);
+            table.appendChild(row);
+        }
+    }
+
+
+    // AWS DASHBOARD
+
+    async function refreshAwsDashboard() {
+        const errorBox = document.getElementById("aws-error");
+        errorBox.textContent = "";
+
+        try {
+            const [healthResponse, instancesResponse, metricsResponse] =
+                await Promise.all([
+                    fetch("/api/aws/health"),
+                    fetch("/api/aws/instances"),
+                    fetch("/api/aws/metrics")
+                ]);
+
+            const health = await healthResponse.json();
+            const instances = await instancesResponse.json();
+            const metrics = await metricsResponse.json();
+
+            if (!healthResponse.ok || !health.success) {
+                throw new Error(health.message || "AWS authentication failed");
+            }
+
+            if (!instancesResponse.ok || !instances.success) {
+                throw new Error(instances.message || "Could not load EC2 instances");
+            }
+
+            if (!metricsResponse.ok || !metrics.success) {
+                throw new Error(metrics.message || "Could not load CloudWatch metrics");
+            }
+
+            document.getElementById("aws-connection-status").textContent =
+                "AWS Connected";
+
+            document.getElementById("aws-connection-dot").style.background =
+                "#22c55e";
+
+            document.getElementById("aws-account").textContent =
+                "Account: " + (health.account || "--");
+
+            const instance = instances.instances?.[0];
+
+            if (instance) {
+                document.getElementById("aws-instance-name").textContent =
+                    instance.name || "--";
+
+                document.getElementById("aws-instance-id").textContent =
+                    instance.instance_id || "--";
+
+                document.getElementById("aws-instance-type").textContent =
+                    instance.instance_type || "--";
+
+                document.getElementById("aws-instance-state").textContent =
+                    instance.state || "--";
+
+                document.getElementById("aws-public-ip").textContent =
+                    instance.public_ip || "--";
+
+                document.getElementById("aws-private-ip").textContent =
+                    instance.private_ip || "--";
+
+                document.getElementById("aws-availability-zone").textContent =
+                    instance.availability_zone || "--";
+            }
+
+            document.getElementById("aws-latest-cpu").textContent =
+                metrics.latest_cpu !== undefined
+                    ? metrics.latest_cpu + "%"
+                    : "--";
+
+            const metricsTable = document.getElementById("aws-metrics-table");
+            metricsTable.innerHTML = "";
+
+            (metrics.datapoints || []).forEach(point => {
+                const row = document.createElement("tr");
+
+                const time = document.createElement("td");
+                time.textContent = formatTimestamp(point.timestamp);
+
+                const cpu = document.createElement("td");
+                cpu.textContent = point.average_cpu + "%";
+
+                const unit = document.createElement("td");
+                unit.textContent = point.unit || "Percent";
+
+                row.append(time, cpu, unit);
+                metricsTable.appendChild(row);
+            });
+
+            if (!metrics.datapoints || metrics.datapoints.length === 0) {
+                metricsTable.innerHTML =
+                    "<tr><td colspan='3'>No CloudWatch datapoints available.</td></tr>";
+            }
+
+        } catch (error) {
+            document.getElementById("aws-connection-status").textContent =
+                "AWS Connection Error";
+
+            document.getElementById("aws-connection-dot").style.background =
+                "#dc2626";
+
+            errorBox.textContent = error.message;
+            errorBox.className = "operation-message error-text";
+        }
+    }
+
+
+    // KUBERNETES DASHBOARD
+
+    async function refreshKubernetes() {
+        const connection = document.getElementById("k8s-connection");
+
+        if (connection) {
+            connection.textContent = "Checking Kubernetes connection...";
+        }
+
+        const setTableMessage = (id, message, isError = false) => {
+            const element = document.getElementById(id);
+
+            if (!element) return;
+
+            element.textContent = message;
+            element.className = isError ? "message error" : "message";
+        };
+
+        const renderTable = (id, headers, rows, emptyMessage) => {
+            const target = document.getElementById(id);
+
+            if (!target) return;
+
+            if (!rows || rows.length === 0) {
+                target.textContent = emptyMessage;
+                target.className = "message";
+                return;
+            }
+
+            const table = document.createElement("table");
+            const thead = document.createElement("thead");
+            const headerRow = document.createElement("tr");
+
+            headers.forEach(label => {
+                const th = document.createElement("th");
+                th.textContent = label;
+                headerRow.appendChild(th);
+            });
+
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement("tbody");
+
+            rows.forEach(values => {
+                const tr = document.createElement("tr");
+
+                values.forEach(value => {
+                    const td = document.createElement("td");
+
+                    td.textContent =
+                        value === null || value === undefined || value === ""
+                            ? "--"
+                            : String(value);
+
+                    tr.appendChild(td);
+                });
+
+                tbody.appendChild(tr);
+            });
+
+            table.appendChild(tbody);
+            target.replaceChildren(table);
+        };
+
+        try {
+            const endpoints = [
+                ["health", "/api/kubernetes/health"],
+                ["nodes", "/api/kubernetes/nodes"],
+                ["namespaces", "/api/kubernetes/namespaces"],
+                ["pods", "/api/kubernetes/pods"],
+                ["deployments", "/api/kubernetes/deployments"],
+                ["services", "/api/kubernetes/services"]
+            ];
+
+            const responses = await Promise.all(
+                endpoints.map(async ([key, url]) => {
+                    const response = await fetch(url);
+                    const data = await response.json();
+
+                    if (!response.ok || !data.success) {
+                        throw new Error(
+                            data.message || `Kubernetes ${key} request failed`
+                        );
+                    }
+
+                    return [key, data];
+                })
+            );
+
+            const result = Object.fromEntries(responses);
+            const health = result.health;
+
+            document.getElementById("k8s-status").textContent = "Connected";
+            document.getElementById("k8s-version").textContent =
+                health.version || "--";
+
+            document.getElementById("k8s-total-nodes").textContent =
+                result.nodes.total_nodes ?? health.total_nodes ?? 0;
+
+            document.getElementById("k8s-total-pods").textContent =
+                result.pods.total_pods ?? 0;
+
+            document.getElementById("k8s-total-deployments").textContent =
+                result.deployments.total_deployments ?? 0;
+
+            document.getElementById("k8s-total-services").textContent =
+                result.services.total_services ?? 0;
+
+            connection.textContent =
+                `${health.message || "Kubernetes connected"} · Cluster: ${health.cluster || "default"}`;
+
+            connection.className = "message success";
+
+            renderTable(
+                "k8s-node-table",
+                ["Node", "Status", "Roles", "Kubelet", "OS", "Architecture"],
+                (result.nodes.nodes || []).map(node => [
+                    node.name,
+                    node.status,
+                    (node.roles || []).join(", ") || "Worker",
+                    node.kubelet_version,
+                    node.os,
+                    node.architecture
+                ]),
+                "No nodes found."
+            );
+
+            renderTable(
+                "k8s-namespace-table",
+                ["Namespace", "Status"],
+                (result.namespaces.namespaces || []).map(item => [
+                    item.name,
+                    item.status
+                ]),
+                "No namespaces found."
+            );
+
+            renderTable(
+                "k8s-pod-table",
+                ["Pod", "Namespace", "Status", "Ready", "Restarts", "Node"],
+                (result.pods.pods || []).map(pod => [
+                    pod.name,
+                    pod.namespace,
+                    pod.status,
+                    pod.ready,
+                    pod.restarts,
+                    pod.node
+                ]),
+                "No pods found."
+            );
+
+            renderTable(
+                "k8s-deployment-table",
+                ["Deployment", "Namespace", "Replicas", "Ready", "Available"],
+                (result.deployments.deployments || []).map(item => [
+                    item.name,
+                    item.namespace,
+                    item.replicas,
+                    item.ready_replicas,
+                    item.available_replicas
+                ]),
+                "No deployments found."
+            );
+
+            renderTable(
+                "k8s-service-table",
+                ["Service", "Namespace", "Type", "Cluster IP", "Ports"],
+                (result.services.services || []).map(item => [
+                    item.name,
+                    item.namespace,
+                    item.type,
+                    item.cluster_ip,
+                    (item.ports || []).map(port =>
+                        `${port.port}/${port.protocol}`
+                    ).join(", ")
+                ]),
+                "No services found."
+            );
+
+        } catch (error) {
+            document.getElementById("k8s-status").textContent =
+                "Connection Error";
+
+            if (connection) {
+                connection.textContent = error.message;
+                connection.className = "message error";
+            }
+
+            [
+                "k8s-node-table",
+                "k8s-namespace-table",
+                "k8s-pod-table",
+                "k8s-deployment-table",
+                "k8s-service-table"
+            ].forEach(id => setTableMessage(id, error.message, true));
+        }
+    }
+
+
+    // INITIAL LOAD AND AUTO REFRESH
+
+    document.addEventListener("DOMContentLoaded", () => {
+        refreshJenkins();
+        refreshAwsDashboard();
+        refreshKubernetes();
+
+        setInterval(refreshJenkins, 60000);
+        setInterval(refreshAwsDashboard, 60000);
+        setInterval(refreshKubernetes, 60000);
+    });
+</script>
 
 </body>
 </html>

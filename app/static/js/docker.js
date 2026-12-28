@@ -1,208 +1,468 @@
 
-function escapeHTML(value) {
-    return String(value ?? '').replace(/[&<>"']/g, character => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    })[character]);
+/* ==========================================
+   DEVOPS DAILY SIMULATOR
+   DOCKER MANAGEMENT MODULE
+========================================== */
+
+const DOCKER_REFRESH_INTERVAL = 60000;
+
+
+/* ==========================================
+   DOCKER API HELPER
+========================================== */
+
+async function dockerFetch(url, options = {}) {
+
+    const response = await fetch(url, options);
+
+    let data;
+
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error("Invalid response from Docker API");
+    }
+
+    if (!response.ok || data.success === false) {
+        throw new Error(
+            data.error || data.message || `Docker API error: ${response.status}`
+        );
+    }
+
+    return data;
 }
+
+
+/* ==========================================
+   DOM HELPER
+========================================== */
+
+function dockerSetText(id, value) {
+
+    const element = document.getElementById(id);
+
+    if (element) {
+        element.textContent =
+            value === null || value === undefined ? "--" : value;
+    }
+}
+
+
+function dockerShowMessage(id, message, type = "") {
+
+    const element = document.getElementById(id);
+
+    if (!element) return;
+
+    element.textContent = message;
+    element.className = `operation-message ${type}`;
+}
+
+
+/* ==========================================
+   CONTAINER STATUS CLASS
+========================================== */
+
+function dockerStatusClass(state) {
+
+    const value = String(state || "").toLowerCase();
+
+    if (value === "running") return "status-success";
+
+    if (value === "exited" || value === "dead") {
+        return "status-failed";
+    }
+
+    if (value === "restarting") return "status-running";
+
+    return "status-neutral";
+}
+
+
+/* ==========================================
+   1. LOAD DOCKER CONTAINERS
+   API: /api/docker/containers
+========================================== */
 
 async function loadDockerContainers() {
-    const table = document.getElementById('docker-container-table');
+
+    const table = document.getElementById("docker-container-table");
+
+    if (!table) return;
 
     try {
-        const response = await fetch('/api/docker/containers');
-        const data = await response.json();
 
-        if (!response.ok || !data.success) {
-            throw new Error(data.error || 'Docker API failed');
-        }
+        const data = await dockerFetch("/api/docker/containers");
 
         const containers = data.containers || [];
+
         const running = containers.filter(
-            container => container.state === 'running'
+            item => String(item.state).toLowerCase() === "running"
         ).length;
 
-        document.getElementById('docker-total').textContent =
-            data.total_containers;
+        const stopped = containers.length - running;
 
-        document.getElementById('docker-running').textContent = running;
+        // Update Docker summary cards
+        dockerSetText("docker-total", containers.length);
+        dockerSetText("docker-running", running);
+        dockerSetText("docker-stopped", stopped);
 
-        document.getElementById('docker-stopped').textContent =
-            containers.length - running;
+        table.replaceChildren();
 
-        if (!containers.length) {
-            table.innerHTML =
-                '<tr><td colspan="7">No Docker containers found</td></tr>';
+        if (containers.length === 0) {
+
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 7;
+            cell.textContent = "No Docker containers found.";
+
+            row.appendChild(cell);
+            table.appendChild(row);
+
+            dockerShowMessage(
+                "docker-container-error",
+                "Docker is connected, but no containers are available."
+            );
+
             return;
         }
 
-        table.innerHTML = containers.map(container => {
-            const id = escapeHTML(container.id);
-            const name = escapeHTML(container.name);
-            const isRunning = container.state === 'running';
+        dockerShowMessage("docker-container-error", "");
 
-            return `
-                <tr>
-                    <td>${escapeHTML(container.id.substring(0, 12))}</td>
-                    <td>${name}</td>
-                    <td>${escapeHTML(container.image)}</td>
-                    <td style="color:${isRunning ? '#22c55e' : '#ef4444'}">
-                        ${escapeHTML(container.state)}
-                    </td>
-                    <td>${escapeHTML(container.status)}</td>
-                    <td>${escapeHTML(container.ports || '-')}</td>
-                    <td>
-                        <div class="docker-actions">
-                            <button class="start-btn"
-                                onclick="containerAction('${id}', 'start')"
-                                ${isRunning ? 'disabled' : ''}>
-                                Start
-                            </button>
+        // Render containers
+        containers.forEach(container => {
 
-                            <button class="stop-btn"
-                                onclick="containerAction('${id}', 'stop')"
-                                ${!isRunning ? 'disabled' : ''}>
-                                Stop
-                            </button>
+            const row = document.createElement("tr");
 
-                            <button class="restart-btn"
-                                onclick="containerAction('${id}', 'restart')"
-                                ${!isRunning ? 'disabled' : ''}>
-                                Restart
-                            </button>
+            const values = [
+                container.id,
+                container.name,
+                container.image,
+                container.state,
+                container.status,
+                container.ports
+            ];
 
-                            <button class="logs-btn"
-                                onclick="loadContainerLogs('${id}', '${name}')">
-                                Logs
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-            `;
-        }).join('');
+            values.forEach((value, index) => {
 
-        document.getElementById('docker-container-error').textContent = '';
+                const cell = document.createElement("td");
 
-    } catch (err) {
-        table.innerHTML =
-            '<tr><td colspan="7">Unable to load containers</td></tr>';
+                cell.textContent = value || "--";
 
-        document.getElementById('docker-container-error').textContent =
-            err.message;
-    }
-}
+                if (index === 3) {
+                    cell.className = dockerStatusClass(value);
+                }
 
-async function loadDockerImages() {
-    const table = document.getElementById('docker-image-table');
+                row.appendChild(cell);
+            });
 
-    try {
-        const response = await fetch('/api/docker/images');
-        const data = await response.json();
+            // Action buttons
+            const actionCell = document.createElement("td");
 
-        if (!response.ok || !data.success) {
-            throw new Error(data.error || 'Docker images API failed');
-        }
+            const state = String(container.state || "").toLowerCase();
 
-        const images = data.images || [];
+            if (state === "running") {
 
-        document.getElementById('docker-image-count').textContent =
-            data.total_images;
+                actionCell.appendChild(
+                    createDockerButton("Stop", "stop", container.id)
+                );
 
-        if (!images.length) {
-            table.innerHTML =
-                '<tr><td colspan="5">No Docker images found</td></tr>';
-            return;
-        }
+            } else {
 
-        table.innerHTML = images.map(image => `
-            <tr>
-                <td>${escapeHTML(image.repository)}</td>
-                <td>${escapeHTML(image.tag)}</td>
-                <td>${escapeHTML(image.id)}</td>
-                <td>${escapeHTML(image.size)}</td>
-                <td>${escapeHTML(image.created)}</td>
-            </tr>
-        `).join('');
+                actionCell.appendChild(
+                    createDockerButton("Start", "start", container.id)
+                );
+            }
 
-        document.getElementById('docker-image-error').textContent = '';
+            actionCell.appendChild(
+                createDockerButton("Restart", "restart", container.id)
+            );
 
-    } catch (err) {
-        table.innerHTML =
-            '<tr><td colspan="5">Unable to load images</td></tr>';
+            actionCell.appendChild(
+                createDockerLogsButton(container.id, container.name)
+            );
 
-        document.getElementById('docker-image-error').textContent =
-            err.message;
-    }
-}
+            row.appendChild(actionCell);
 
-async function containerAction(containerId, action) {
-    if (!['start', 'stop', 'restart'].includes(action)) return;
+            table.appendChild(row);
+        });
 
-    if (action !== 'start') {
-        const confirmed = confirm(
-            `Are you sure you want to ${action} this container?`
+    } catch (error) {
+
+        console.error("Docker container error:", error);
+
+        table.replaceChildren();
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 7;
+        cell.textContent = error.message;
+
+        row.appendChild(cell);
+        table.appendChild(row);
+
+        dockerShowMessage(
+            "docker-container-error",
+            error.message,
+            "error-text"
         );
-
-        if (!confirmed) return;
     }
+}
 
-    const message = document.getElementById(
-        'docker-operation-message'
+
+/* ==========================================
+   2. CREATE DOCKER ACTION BUTTON
+========================================== */
+
+function createDockerButton(label, action, containerId) {
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = label;
+    button.className = "action-btn";
+
+    button.addEventListener("click", () => {
+        performDockerAction(containerId, action);
+    });
+
+    return button;
+}
+
+
+/* ==========================================
+   3. DOCKER START / STOP / RESTART
+   API: POST /api/docker/containers/ID/ACTION
+========================================== */
+
+async function performDockerAction(containerId, action) {
+
+    const confirmed = window.confirm(
+        `Are you sure you want to ${action} this container?`
     );
 
-    message.className = 'operation-message';
-    message.textContent = `${action} operation in progress...`;
+    if (!confirmed) return;
+
+    dockerShowMessage(
+        "docker-operation-message",
+        `${action} operation in progress...`
+    );
 
     try {
-        const response = await fetch(
+
+        const data = await dockerFetch(
             `/api/docker/containers/${encodeURIComponent(containerId)}/${action}`,
-            { method: 'POST' }
+            {
+                method: "POST"
+            }
         );
 
-        const data = await response.json();
+        dockerShowMessage(
+            "docker-operation-message",
+            data.message || `Container ${action} successful.`,
+            "success-text"
+        );
 
-        if (!response.ok || !data.success) {
-            throw new Error(data.error || 'Docker operation failed');
-        }
-
-        message.className = 'operation-message success';
-        message.textContent = data.message;
-
+        // Refresh container list after operation
         await loadDockerContainers();
 
-    } catch (err) {
-        message.className = 'operation-message error';
-        message.textContent = err.message;
+    } catch (error) {
+
+        console.error("Docker action error:", error);
+
+        dockerShowMessage(
+            "docker-operation-message",
+            error.message,
+            "error-text"
+        );
     }
 }
 
-async function loadContainerLogs(containerId, containerName) {
-    const output = document.getElementById('container-logs');
-    const title = document.getElementById('logs-title');
-    const error = document.getElementById('logs-error');
 
-    title.textContent = `Logs: ${containerName}`;
-    output.textContent = 'Loading logs...';
-    error.textContent = '';
+/* ==========================================
+   4. CREATE CONTAINER LOGS BUTTON
+========================================== */
+
+function createDockerLogsButton(containerId, containerName) {
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = "Logs";
+    button.className = "action-btn";
+
+    button.addEventListener("click", () => {
+        loadDockerLogs(containerId, containerName);
+    });
+
+    return button;
+}
+
+
+/* ==========================================
+   5. LOAD CONTAINER LOGS
+   API: /api/docker/containers/ID/logs
+========================================== */
+
+async function loadDockerLogs(containerId, containerName) {
+
+    dockerSetText("logs-title", `Container Logs: ${containerName}`);
+
+    dockerSetText("container-logs", "Loading logs...");
+
+    dockerShowMessage("logs-error", "");
 
     try {
-        const response = await fetch(
+
+        const data = await dockerFetch(
             `/api/docker/containers/${encodeURIComponent(containerId)}/logs`
         );
 
-        const data = await response.json();
+        dockerSetText(
+            "container-logs",
+            data.logs || "No logs available."
+        );
 
-        if (!response.ok || !data.success) {
-            throw new Error(data.error || 'Unable to load logs');
-        }
+    } catch (error) {
 
-        output.textContent = data.logs || 'No logs available';
+        console.error("Docker logs error:", error);
 
-    } catch (err) {
-        output.textContent = 'Unable to load container logs';
-        error.textContent = err.message;
+        dockerSetText("container-logs", "Unable to load container logs.");
+
+        dockerShowMessage(
+            "logs-error",
+            error.message,
+            "error-text"
+        );
     }
 }
+
+
+/* ==========================================
+   6. LOAD DOCKER IMAGES
+   API: /api/docker/images
+========================================== */
+
+async function loadDockerImages() {
+
+    const table = document.getElementById("docker-image-table");
+
+    if (!table) return;
+
+    try {
+
+        const data = await dockerFetch("/api/docker/images");
+
+        const images = data.images || [];
+
+        dockerSetText("docker-image-count", data.total_images ?? images.length);
+
+        table.replaceChildren();
+
+        if (images.length === 0) {
+
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 5;
+            cell.textContent = "No Docker images found.";
+
+            row.appendChild(cell);
+            table.appendChild(row);
+
+            return;
+        }
+
+        images.forEach(image => {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                image.repository,
+                image.tag,
+                image.id,
+                image.size,
+                image.created
+            ];
+
+            values.forEach(value => {
+
+                const cell = document.createElement("td");
+
+                cell.textContent = value || "--";
+
+                row.appendChild(cell);
+            });
+
+            table.appendChild(row);
+        });
+
+        dockerShowMessage("docker-image-error", "");
+
+    } catch (error) {
+
+        console.error("Docker image error:", error);
+
+        table.replaceChildren();
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 5;
+        cell.textContent = error.message;
+
+        row.appendChild(cell);
+        table.appendChild(row);
+
+        dockerShowMessage(
+            "docker-image-error",
+            error.message,
+            "error-text"
+        );
+    }
+}
+
+
+/* ==========================================
+   7. REFRESH COMPLETE DOCKER DASHBOARD
+========================================== */
+
+async function refreshDockerData() {
+
+    console.log("Refreshing Docker dashboard...");
+
+    await Promise.allSettled([
+        loadDockerContainers(),
+        loadDockerImages()
+    ]);
+
+    console.log("Docker dashboard refresh completed.");
+}
+
+
+/* ==========================================
+   8. GLOBAL FUNCTION
+   Called by dashboard.js
+========================================== */
+
+window.refreshDockerData = refreshDockerData;
+
+
+/* ==========================================
+   9. INITIAL LOAD
+========================================== */
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    console.log("Docker JavaScript loaded.");
+
+    refreshDockerData();
+
+    setInterval(
+        refreshDockerData,
+        DOCKER_REFRESH_INTERVAL
+    );
+
+});
