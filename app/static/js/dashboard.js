@@ -84,8 +84,12 @@ function clearError(id) {
    SAFE TABLE RENDERING
 ========================================== */
 
-function renderTable(containerId, columns, rows, emptyMessage = "No records found.") {
-
+function renderTable(
+    containerId,
+    columns,
+    rows,
+    emptyMessage = "No records found."
+) {
     const container = document.getElementById(containerId);
 
     if (!container) return;
@@ -132,7 +136,6 @@ function renderTable(containerId, columns, rows, emptyMessage = "No records foun
 ========================================== */
 
 async function refreshSystem() {
-
     try {
         const data = await fetchJSON("/api/system");
 
@@ -158,16 +161,12 @@ async function refreshSystem() {
             `${data.disk_used} GB used / ${data.disk_total} GB total`
         );
 
-        // Uptime
-        setText("uptime", data.uptime);
-
         // System information
+        setText("uptime", data.uptime);
         setText("hostname", data.hostname);
         setText("os", data.os);
         setText("platform", data.platform);
         setText("cpu-count", data.cpu_cores);
-
-        // CPU core information
         setText("cores", `${data.cpu_cores} CPU cores`);
 
         // Last update timestamp
@@ -194,14 +193,12 @@ async function refreshSystem() {
 ========================================== */
 
 async function refreshServices() {
-
     try {
         const data = await fetchJSON("/api/services");
 
         const services = data.services || [];
 
         services.forEach(service => {
-
             const name = service.name.toLowerCase();
 
             const statusElement = {
@@ -245,20 +242,24 @@ async function refreshServices() {
 ========================================== */
 
 async function refreshProcesses() {
-
     try {
         const data = await fetchJSON("/api/processes");
 
         const processes = data.processes || [];
 
-        setText("total-processes", data.total_processes ?? processes.length);
+        setText(
+            "total-processes",
+            data.total_processes ?? processes.length
+        );
 
         const rows = processes.map(process => ({
             pid: process.pid,
             name: process.name,
             username: process.username,
             cpu_percent: `${process.cpu_percent ?? 0}%`,
-            memory_percent: `${Number(process.memory_percent || 0).toFixed(2)}%`
+            memory_percent: `${Number(
+                process.memory_percent || 0
+            ).toFixed(2)}%`
         }));
 
         renderTable(
@@ -280,7 +281,7 @@ async function refreshProcesses() {
         const table = document.getElementById("process-table");
 
         if (table) {
-            table.innerHTML = "";
+            table.replaceChildren();
 
             const row = document.createElement("tr");
             const cell = document.createElement("td");
@@ -301,7 +302,6 @@ async function refreshProcesses() {
 ========================================== */
 
 async function refreshDiskPartitions() {
-
     try {
         const data = await fetchJSON("/api/disk-partitions");
 
@@ -334,7 +334,7 @@ async function refreshDiskPartitions() {
         const table = document.getElementById("partition-table");
 
         if (table) {
-            table.innerHTML = "";
+            table.replaceChildren();
 
             const row = document.createElement("tr");
             const cell = document.createElement("td");
@@ -355,7 +355,6 @@ async function refreshDiskPartitions() {
 ========================================== */
 
 async function refreshDocker() {
-
     try {
         if (typeof window.refreshDockerData === "function") {
             await window.refreshDockerData();
@@ -384,24 +383,13 @@ async function refreshDocker() {
 ========================================== */
 
 async function refreshDashboard() {
-
     console.log("Refreshing DevOps Daily Simulator...");
 
     const results = await Promise.allSettled([
-
-        // Linux
         refreshSystem(),
-
-        // Services
         refreshServices(),
-
-        // Linux processes
         refreshProcesses(),
-
-        // Disk partitions
         refreshDiskPartitions(),
-
-        // Docker
         refreshDocker()
 
         // Jenkins, AWS and Kubernetes are handled
@@ -409,14 +397,12 @@ async function refreshDashboard() {
     ]);
 
     results.forEach((result, index) => {
-
         if (result.status === "rejected") {
             console.error(
                 `Dashboard module ${index + 1} failed:`,
                 result.reason
             );
         }
-
     });
 
     console.log("Dashboard refresh completed.");
@@ -428,13 +414,23 @@ async function refreshDashboard() {
 ========================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
-
     console.log("DevOps Dashboard JavaScript loaded.");
 
-    // Initial dashboard data
-    refreshDashboard();
+    // Initial dashboard refresh
+    refreshDashboard().catch(error => {
+        console.error(
+            "Initial dashboard refresh failed:",
+            error
+        );
+    });
 
     // Automatic refresh every 60 seconds
-    setInterval(refreshDashboard, API_REFRESH_INTERVAL);
-
+    setInterval(() => {
+        refreshDashboard().catch(error => {
+            console.error(
+                "Automatic dashboard refresh failed:",
+                error
+            );
+        });
+    }, API_REFRESH_INTERVAL);
 });

@@ -1,6 +1,9 @@
 
+import os
+
 from flask import Flask
 from dotenv import load_dotenv
+from flask_wtf.csrf import CSRFProtect
 
 from prometheus_client import (
     Counter,
@@ -26,14 +29,26 @@ RAM_USAGE = Gauge(
     "Current RAM usage percentage"
 )
 
+csrf = CSRFProtect()
+
 
 def create_app():
     app = Flask(__name__)
 
-    # ==========================================
-    # REGISTER APPLICATION BLUEPRINTS
-    # ==========================================
+    secret_key = os.getenv("SECRET_KEY")
 
+    if not secret_key:
+        raise RuntimeError(
+            "SECRET_KEY is missing. Add it to your .env file."
+        )
+
+    app.config["SECRET_KEY"] = secret_key
+    app.config["WTF_CSRF_ENABLED"] = True
+
+    # Enable CSRF protection
+    csrf.init_app(app)
+
+    # Register application blueprints
     from app.routes import main
     from app.jenkins_routes import jenkins
     from app.aws_monitor import aws
@@ -44,25 +59,16 @@ def create_app():
     app.register_blueprint(aws)
     app.register_blueprint(kubernetes_bp)
 
-    # ==========================================
-    # REQUEST COUNTER
-    # ==========================================
-
     @app.after_request
     def count_requests(response):
         REQUEST_COUNT.inc()
         return response
-
-    # ==========================================
-    # PROMETHEUS METRICS ENDPOINT
-    # ==========================================
 
     @app.route("/metrics")
     def metrics():
         from app.routes import system_info
 
         data = system_info().get_json()
-
         CPU_USAGE.set(data["cpu_usage"])
         RAM_USAGE.set(data["ram_percent"])
 

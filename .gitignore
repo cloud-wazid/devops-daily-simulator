@@ -17,3 +17,10 @@ __pycache__/
 venv/
 __pycache__/
 *.bak
+# SonarQube
+.scannerwork/
+
+# Coverage reports
+.coverage
+htmlcov/
+reports/

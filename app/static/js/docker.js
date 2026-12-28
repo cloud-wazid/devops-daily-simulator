@@ -8,12 +8,32 @@ const DOCKER_REFRESH_INTERVAL = 60000;
 
 
 /* ==========================================
-   DOCKER API HELPER
+   DOCKER API HELPER WITH CSRF PROTECTION
 ========================================== */
 
 async function dockerFetch(url, options = {}) {
+    const method = (options.method || "GET").toUpperCase();
 
-    const response = await fetch(url, options);
+    const headers = new Headers(options.headers || {});
+
+    // Attach CSRF token to state-changing requests
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+        const csrfToken = document
+            .querySelector('meta[name="csrf-token"]')
+            ?.getAttribute("content");
+
+        if (!csrfToken) {
+            throw new Error("CSRF token is missing.");
+        }
+
+        headers.set("X-CSRFToken", csrfToken);
+    }
+
+    const response = await fetch(url, {
+        ...options,
+        method,
+        headers
+    });
 
     let data;
 
@@ -25,7 +45,8 @@ async function dockerFetch(url, options = {}) {
 
     if (!response.ok || data.success === false) {
         throw new Error(
-            data.error || data.message || `Docker API error: ${response.status}`
+            data.error || data.message ||
+            `Docker API error: ${response.status}`
         );
     }
 
@@ -38,7 +59,6 @@ async function dockerFetch(url, options = {}) {
 ========================================== */
 
 function dockerSetText(id, value) {
-
     const element = document.getElementById(id);
 
     if (element) {
@@ -49,7 +69,6 @@ function dockerSetText(id, value) {
 
 
 function dockerShowMessage(id, message, type = "") {
-
     const element = document.getElementById(id);
 
     if (!element) return;
@@ -64,7 +83,6 @@ function dockerShowMessage(id, message, type = "") {
 ========================================== */
 
 function dockerStatusClass(state) {
-
     const value = String(state || "").toLowerCase();
 
     if (value === "running") return "status-success";
@@ -85,13 +103,11 @@ function dockerStatusClass(state) {
 ========================================== */
 
 async function loadDockerContainers() {
-
     const table = document.getElementById("docker-container-table");
 
     if (!table) return;
 
     try {
-
         const data = await dockerFetch("/api/docker/containers");
 
         const containers = data.containers || [];
@@ -110,7 +126,6 @@ async function loadDockerContainers() {
         table.replaceChildren();
 
         if (containers.length === 0) {
-
             const row = document.createElement("tr");
             const cell = document.createElement("td");
 
@@ -132,7 +147,6 @@ async function loadDockerContainers() {
 
         // Render containers
         containers.forEach(container => {
-
             const row = document.createElement("tr");
 
             const values = [
@@ -145,7 +159,6 @@ async function loadDockerContainers() {
             ];
 
             values.forEach((value, index) => {
-
                 const cell = document.createElement("td");
 
                 cell.textContent = value || "--";
@@ -163,13 +176,10 @@ async function loadDockerContainers() {
             const state = String(container.state || "").toLowerCase();
 
             if (state === "running") {
-
                 actionCell.appendChild(
                     createDockerButton("Stop", "stop", container.id)
                 );
-
             } else {
-
                 actionCell.appendChild(
                     createDockerButton("Start", "start", container.id)
                 );
@@ -184,12 +194,10 @@ async function loadDockerContainers() {
             );
 
             row.appendChild(actionCell);
-
             table.appendChild(row);
         });
 
     } catch (error) {
-
         console.error("Docker container error:", error);
 
         table.replaceChildren();
@@ -217,7 +225,6 @@ async function loadDockerContainers() {
 ========================================== */
 
 function createDockerButton(label, action, containerId) {
-
     const button = document.createElement("button");
 
     button.type = "button";
@@ -225,7 +232,9 @@ function createDockerButton(label, action, containerId) {
     button.className = "action-btn";
 
     button.addEventListener("click", () => {
-        performDockerAction(containerId, action);
+        performDockerAction(containerId, action).catch(error => {
+            console.error("Unexpected Docker action failure:", error);
+        });
     });
 
     return button;
@@ -238,7 +247,6 @@ function createDockerButton(label, action, containerId) {
 ========================================== */
 
 async function performDockerAction(containerId, action) {
-
     const confirmed = window.confirm(
         `Are you sure you want to ${action} this container?`
     );
@@ -251,7 +259,6 @@ async function performDockerAction(containerId, action) {
     );
 
     try {
-
         const data = await dockerFetch(
             `/api/docker/containers/${encodeURIComponent(containerId)}/${action}`,
             {
@@ -269,7 +276,6 @@ async function performDockerAction(containerId, action) {
         await loadDockerContainers();
 
     } catch (error) {
-
         console.error("Docker action error:", error);
 
         dockerShowMessage(
@@ -286,7 +292,6 @@ async function performDockerAction(containerId, action) {
 ========================================== */
 
 function createDockerLogsButton(containerId, containerName) {
-
     const button = document.createElement("button");
 
     button.type = "button";
@@ -294,7 +299,9 @@ function createDockerLogsButton(containerId, containerName) {
     button.className = "action-btn";
 
     button.addEventListener("click", () => {
-        loadDockerLogs(containerId, containerName);
+        loadDockerLogs(containerId, containerName).catch(error => {
+            console.error("Unexpected Docker logs failure:", error);
+        });
     });
 
     return button;
@@ -307,7 +314,6 @@ function createDockerLogsButton(containerId, containerName) {
 ========================================== */
 
 async function loadDockerLogs(containerId, containerName) {
-
     dockerSetText("logs-title", `Container Logs: ${containerName}`);
 
     dockerSetText("container-logs", "Loading logs...");
@@ -315,7 +321,6 @@ async function loadDockerLogs(containerId, containerName) {
     dockerShowMessage("logs-error", "");
 
     try {
-
         const data = await dockerFetch(
             `/api/docker/containers/${encodeURIComponent(containerId)}/logs`
         );
@@ -326,10 +331,12 @@ async function loadDockerLogs(containerId, containerName) {
         );
 
     } catch (error) {
-
         console.error("Docker logs error:", error);
 
-        dockerSetText("container-logs", "Unable to load container logs.");
+        dockerSetText(
+            "container-logs",
+            "Unable to load container logs."
+        );
 
         dockerShowMessage(
             "logs-error",
@@ -346,23 +353,23 @@ async function loadDockerLogs(containerId, containerName) {
 ========================================== */
 
 async function loadDockerImages() {
-
     const table = document.getElementById("docker-image-table");
 
     if (!table) return;
 
     try {
-
         const data = await dockerFetch("/api/docker/images");
 
         const images = data.images || [];
 
-        dockerSetText("docker-image-count", data.total_images ?? images.length);
+        dockerSetText(
+            "docker-image-count",
+            data.total_images ?? images.length
+        );
 
         table.replaceChildren();
 
         if (images.length === 0) {
-
             const row = document.createElement("tr");
             const cell = document.createElement("td");
 
@@ -376,7 +383,6 @@ async function loadDockerImages() {
         }
 
         images.forEach(image => {
-
             const row = document.createElement("tr");
 
             const values = [
@@ -388,7 +394,6 @@ async function loadDockerImages() {
             ];
 
             values.forEach(value => {
-
                 const cell = document.createElement("td");
 
                 cell.textContent = value || "--";
@@ -402,7 +407,6 @@ async function loadDockerImages() {
         dockerShowMessage("docker-image-error", "");
 
     } catch (error) {
-
         console.error("Docker image error:", error);
 
         table.replaceChildren();
@@ -430,13 +434,21 @@ async function loadDockerImages() {
 ========================================== */
 
 async function refreshDockerData() {
-
     console.log("Refreshing Docker dashboard...");
 
-    await Promise.allSettled([
+    const results = await Promise.allSettled([
         loadDockerContainers(),
         loadDockerImages()
     ]);
+
+    results.forEach((result, index) => {
+        if (result.status === "rejected") {
+            console.error(
+                `Docker module ${index + 1} failed:`,
+                result.reason
+            );
+        }
+    });
 
     console.log("Docker dashboard refresh completed.");
 }
@@ -451,18 +463,21 @@ window.refreshDockerData = refreshDockerData;
 
 
 /* ==========================================
-   9. INITIAL LOAD
+   9. INITIAL LOAD AND AUTO REFRESH
 ========================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
-
     console.log("Docker JavaScript loaded.");
 
-    refreshDockerData();
+    // Initial Docker dashboard load
+    refreshDockerData().catch(error => {
+        console.error("Initial Docker refresh failed:", error);
+    });
 
-    setInterval(
-        refreshDockerData,
-        DOCKER_REFRESH_INTERVAL
-    );
-
+    // Automatic Docker refresh every 60 seconds
+    setInterval(() => {
+        refreshDockerData().catch(error => {
+            console.error("Automatic Docker refresh failed:", error);
+        });
+    }, DOCKER_REFRESH_INTERVAL);
 });
