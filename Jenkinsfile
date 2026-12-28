@@ -39,7 +39,7 @@ pipeline {
             steps {
                 bat '''
                     if not exist reports mkdir reports
-                    "%VENV_PATH%\\Scripts\\python.exe" -m pytest -v --junitxml=reports\\pytest-results.xml
+                    "%VENV_PATH%\\Scripts\\python.exe" -m pytest -v --junitxml=reports\\pytest-results.xml --cov=app --cov-report=xml:reports/coverage.xml --cov=app --cov-report=xml:reports/coverage.xml
                 '''
             }
             post {
